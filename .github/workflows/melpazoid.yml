@@ -15,16 +15,29 @@ jobs:
     steps:
       - name: Checkout repo
         uses: actions/checkout@v2
-      - name: Set up Python 3.12
+      - name: Set up Python
         uses: actions/setup-python@v4
-        with: { python-version: 3.12.4 }
+        with: { python-version: 3.15.2 }
       - name: Install
         run: |
+          set -xeuo pipefail
+          pwd
+          sudo apt-get update
+          sudo apt-get upgrade
+          sudo apt-get install -y emacs git
+          emacs --version
           python -m pip install --upgrade pip
-          sudo apt-get install emacs && emacs --version
           git clone https://github.com/riscy/melpazoid.git ~/melpazoid
           pip install ~/melpazoid
       - name: Run
         env:
           RECIPE: (elfeed-score :fetcher github :repo "sp1ff/elfeed-score")
-        run: echo $GITHUB_REF && make -C ~/melpazoid
+        run: |
+          set -xeuo pipefail
+          echo $GITHUB_REF
+          echo $GITHUB_REF_NAME
+          echo $GITHUB_HEAD_REF
+          export CI_BRANCH="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
+          echo $CI_BRANCH
+          export EXIST_OK=true
+          make -C ~/melpazoid

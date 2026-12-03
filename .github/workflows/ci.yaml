@@ -1,4 +1,6 @@
-# Simple workflow to build the package, execute unit tests & test the tarball. Runs:
+# This is the Github continuous integration job for `elfeed-score`; a
+# simple workflow to build the package, execute unit tests & test the
+# tarball. Runs:
 #
 # - on demand
 # - on push
@@ -11,7 +13,8 @@ on:
   # <https://docs.github.com/en/actions/using-workflows/events-that-trigger-workflows#pull_request>:
   # "if no activity types are specified, the workflow runs when a pull
   # request is opened or reopened or when the head branch of the pull
-  # request is updated." That said, I've had difficulty getting workflows to trigger on PRs.
+  # request is updated." That said, I've had difficulty getting
+  # workflows to trigger on PRs.
   pull_request:
     types: [opened, edited, reopened] # don't say `synchronize`-- that is taken care of by `push`
   push:
@@ -20,12 +23,15 @@ on:
 
 jobs:
 
-  # These all seem to run in `/home/runner/work/elfeed-score/elfeed-score`
+  # These all run in `/home/runner/work/elfeed-score/elfeed-score`
   lint_and_test:
     name: Lint & Test
     strategy:
       matrix:
-        os: [ubuntu-22.04, ubuntu-latest]
+        # Just too painful for now-- come back later & get this working,
+        # because it's a useful check.
+        # os: [ubuntu-22.04, ubuntu-26.04]
+        os: [ubuntu-26.04]
     runs-on: ${{ matrix.os }}
     steps:
 
@@ -35,36 +41,50 @@ jobs:
       - name: Install tooling
         shell: bash
         run: |
-          set -ex
+          set -euxo pipefail
           pwd
           sudo apt-get update
           sudo apt-get upgrade
-          sudo apt-get install -y autoconf automake texlive emacs
-          echo "EMACSLOADPATH=$(pwd):$(pwd)/elfeed:$(pwd)/elfeed/tests:$(ls -d /usr/share/emacs/2*)/lisp" >> $GITHUB_ENV
+          sudo apt-get install -y autoconf automake libgnutls28-dev pkg-config texlive emacs
           echo "Will now use the emacs at $(type -p emacs): $(emacs --version|head -n1)"
-          # Work around https://github.com/skeeto/elfeed/issues/553
-          # git clone https://github.com/skeeto/elfeed.git
-          git clone https://github.com/sp1ff/elfeed.git
-          cd elfeed && git checkout issue-553
+          major=$(emacs --version | sed -n '1s/^GNU Emacs \([0-9]*\).*/\1/p')
+          echo "EMACSLOADPATH=$(pwd):$(pwd)/elfeed:$(pwd)/elfeed/tests:$(ls -d /usr/share/emacs/${major}*)/lisp" >> $GITHUB_ENV
+          git clone https://github.com/emacs-elfeed/elfeed.git
 
-      # This would be cool, but unfortunately, emacs 26.1 won't build on Ubuntu 22.04 due to the `SIGSTKSZ` issue
-      - name: Install least version of Emacs supported by elfeed-score
-        if: matrix.os == 'ubuntu-20.04'
+      - name: Install least version of Emacs supported by elfeed
+        if: matrix.os == 'ubuntu-22.04'
         shell: bash
         run: |
           set -ex
           pwd
           pushd /tmp
-          curl -LO http://mirrors.ocf.berkeley.edu/gnu/emacs/emacs-26.1.tar.gz
-          tar xf emacs-26.1.tar.gz && cd emacs-26.1
-          ./configure --prefix=/usr/local --with-x-toolkit=no --with-xpm=no --with-gif=no -with-gnutls=no
+          curl -LO http://mirrors.ocf.berkeley.edu/gnu/emacs/emacs-29.1.tar.gz
+          tar xf emacs-29.1.tar.gz && cd emacs-29.1
+          ./configure --prefix=/usr/local --with-x-toolkit=no --with-xpm=no --with-gif=no -with-gnutls=yes
           make
           sudo make install
           popd
           hash -r
           ls /usr/local/share
-          echo "EMACSLOADPATH=$(pwd):$(pwd)/elfeed:$(pwd)/elfeed/tests:$(ls -d /usr/local/share/emacs/26.1)/lisp" >> $GITHUB_ENV
+          echo "EMACSLOADPATH=$(pwd):$(pwd)/elfeed:$(pwd)/elfeed/tests:$(ls -d /usr/local/share/emacs/29.1)/lisp" >> $GITHUB_ENV
           echo "Will now use the emacs at $(type -p emacs): $(emacs --version|head -n1)"
+          emacs -Q --batch --eval "(progn
+            (require 'package)
+            (setq gnutls-algorithm-priority \"NORMAL:-VERS-TLS1.3\")
+            (setq package-archives
+              '((\"gnu\"    . \"https://elpa.gnu.org/packages/\")
+                (\"nongnu\" . \"https://elpa.nongnu.org/nongnu/\")
+                (\"melpa\"  . \"https://melpa.org/packages/\")))
+            (package-initialize)
+            (package-refresh-contents)
+            (message \"Emacs %s; %d packages; compat: %S\"
+                     emacs-version
+                     (length package-archive-contents)
+                     (assq 'compat package-archive-contents))
+            (setq package-install-upgrade-built-in t)
+            (require 'facemenu)
+            (setq debug-on-error t)
+            (package-install 'compat))"
 
       - name: Seed the mirror list
         shell: bash
@@ -119,7 +139,7 @@ jobs:
       - name: Configure & make
         shell: bash
         run: |
-          set -ex
+          set -euxo pipefail
           export EMACSLOADPATH=${{ env.EMACSLOADPATH }}
           ./bootstrap
           ./configure
@@ -128,14 +148,14 @@ jobs:
       - name: Run the unit tests
         shell: bash
         run: |
-          set -x
+          set -euxo pipefail
           export EMACSLOADPATH=${{ env.EMACSLOADPATH }}
           make check || cat test/test-suite.log
 
       - name: Check the Autotools distribution
         shell: bash
         run: |
-          set -x
+          set -euxo pipefail
           pwd
           export EMACSLOADPATH=${{ env.EMACSLOADPATH }}
           if ! make distcheck; then

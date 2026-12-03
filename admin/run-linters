@@ -24,7 +24,9 @@ INIT_PACKAGE_EL="(progn \
 
 "$EMACS" -Q -batch --eval "$INIT_PACKAGE_EL"
 # Check that there are no TODOs left laying around in the code
-find . -iname '*.el' -print0|xargs -0 -e grep -E 'TODO|TOOD|LATER|DEBUG|IN-PROGRESS' && exit 1
+# The initial prune is because, in CI, on Gitub Action runners, we checkout
+# elfeed below us (and it has TODO comments)
+find . -path ./elfeed -prine -o -iname '*.el' -print0|xargs -0 -e grep -E 'TODO|TOOD|LATER|DEBUG|IN-PROGRESS' && exit 1
 
 set -e
 
