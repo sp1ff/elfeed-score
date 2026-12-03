@@ -108,7 +108,9 @@ jobs:
       run: |
         pwd
         set -euxo pipefail
-        export EMACSLOADPATH=$(pwd):$(pwd)/elfeed:$(pwd)/elfeed/tests:$(ls -d /usr/share/emacs/2*)/lisp
+        echo "Will now use the emacs at $(type -p emacs): $(emacs --version|head -n1)"
+        major=$(emacs --version | sed -n '1s/^GNU Emacs \([0-9]*\).*/\1/p')
+        export EMACSLOADPATH=$(pwd):$(pwd)/elfeed:$(pwd)/elfeed/tests:$(ls -d /usr/share/emacs/${major}*)/lisp
         ls /usr/share/emacs
         ./bootstrap && ./configure
         make all dist
