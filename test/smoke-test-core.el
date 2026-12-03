@@ -129,7 +129,7 @@
 ;; Note the mtime for the stats file (for use below)
 (setq
  mtime0
- (time-as-float
+ (float-time
   (file-attribute-modification-time
    (file-attributes elfeed-score-rule-stats-file))))
 
@@ -158,7 +158,7 @@
 
 (setq
  mtime1
- (time-as-float
+ (float-time
   (file-attribute-modification-time
    (file-attributes elfeed-score-rule-stats-file))))
 
@@ -245,11 +245,11 @@ the Elfeed entry to be used in the test."
           ;; identical.  It would be more reliable to grab the
           ;; checksum.
           (mtime1
-           (time-as-float
+           (float-time
             (file-attribute-modification-time
              (file-attributes elfeed-score-rule-stats-file))))
           (mtime2
-           (time-as-float
+           (float-time
             (file-attribute-modification-time
              (file-attributes elfeed-score-serde-score-file))))
           (entry (elfeed-search-selected t))
@@ -258,11 +258,11 @@ the Elfeed entry to be used in the test."
      (cl-assert (> (elfeed-score-scoring-get-score-from-entry entry)
                    score))
      ;; See above.
-     (cl-assert (> (time-as-float
+     (cl-assert (> (float-time
                     (file-attribute-modification-time
                      (file-attributes elfeed-score-rule-stats-file)))
                    mtime1))
-     (cl-assert (>= (time-as-float
+     (cl-assert (>= (float-time
                      (file-attribute-modification-time
                       (file-attributes elfeed-score-serde-score-file)))
                     mtime2))))
