@@ -2,6 +2,6 @@
 ;;; SPDX-License-Identifier: GPL-3.0-or-later
 (define-package
   "elfeed-score"
-  "1.2.12"
+  "1.3.0"
   "Gnus-style scoring for Elfeed"
   '((emacs "26.1") (elfeed "3.3.0")))

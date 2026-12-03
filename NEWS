@@ -1,5 +1,16 @@
 elfeed-score News -- history of user-visible changes -*- outline -*-
 
+* elfeed-score 1.3
+
+** changes in elfeed-score 1.3.0
+
+*** Handle `elfeed-show-mode`
+
+Fix https://github.com/sp1ff/elfeed-score/issues/39
+*** Remove `time-as-float` in favor of `float-time`.
+
+`current-time-list` was changed in 32.1, but I'm not sure why I ever
+did this instead of `float-time`.
 * elfeed-score 1.2
 
 ** changes in elfeed-score 1.2.12
