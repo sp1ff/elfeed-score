@@ -327,7 +327,7 @@ the Elfeed entry to be used in the test."
      (cl-assert (not (elfeed-score-authors-rule-tags rule))))))
 
 ;; tag
-(forward-line 3)
+(forward-line)
 (elfeed-tag (elfeed-search-selected t) 'foo)
 (with-add-rule-test
  (let ((tags (elfeed-entry-tags entry)))
@@ -337,6 +337,7 @@ the Elfeed entry to be used in the test."
      (cl-assert (equal (cons t tags) (elfeed-score-tag-rule-tags rule))))))
 
 ;; link
+(message "link test")
 (forward-line 4)
 (with-add-rule-test
  (let ((link (elfeed-entry-link entry)))
@@ -394,6 +395,25 @@ the Elfeed entry to be used in the test."
  (:function (lambda (x) (unless (cl-typep x 'elfeed-entry) (error \"bad type!\")) 1))))
 "))
 
+(call-interactively #'elfeed-search-show-entry)
+
+;; issue 039
+(let ((errored-out nil))
+  (condition-case err
+      (progn
+        (elfeed-score-get-score)
+        (elfeed-score-explain)
+        (elfeed-score-score))
+    (error
+     (setq errored-out t)))
+  (cl-assert (not errored-out)))
+
+(call-interactively #'elfeed-kill-buffer)
+
 ;; Re-load just to get back to a known-good state.
 (elfeed-score-load-score-file elfeed-score-score-file)
 (elfeed-score-score-search)
+
+
+
+;; 

@@ -78,12 +78,16 @@ for (format width alignment).  Possible alignments are :left and
 Their scores will be set to `elfeed-score-scoring-default-score'
 by default.
 
-If IGNORE-REGION is nil (as it will be when called
-interactively), then all entries in the current region will have
-their scores re-set.  If the region is not active, then only the
-entry under point will be affected.  If IGNORE-REGION is t, then
-only the entry under point will be affected, regardless of the
-region's state."
+This function may be invoked in either the *elfeed-search* or
+*elfeed-entry* buffers.
+
+In the former case, if IGNORE-REGION is nil (as it will be when called
+interactively), then all entries in the current region will have their
+scores re-set.  If the region is not active, then only the entry under
+point will be affected.  If IGNORE-REGION is t, then only the entry under
+point will be affected, regardless of the region's state.
+
+In the latter case, only the current entry's score will be affected."
 
   (interactive "P")
 
@@ -91,7 +95,10 @@ region's state."
          (if score
              (prefix-numeric-value score)
            elfeed-score-scoring-default-score))
-        (entries (elfeed-search-selected ignore-region)))
+        (entries (or (elfeed-search-selected ignore-region)
+                     (list elfeed-show-entry))))
+    (unless entries
+      (error "No entries found-- is this the search or entry buffer?"))
     (dolist (entry entries)
       (elfeed-score-log 'info "entry %s ('%s') was directly set to %d"
                         (elfeed-entry-id entry ) (elfeed-entry-title entry) score)
@@ -101,17 +108,22 @@ region's state."
       (elfeed-search-update-entry entry))))
 
 (defun elfeed-score-get-score ()
-  "Return the score of the entry under point.
+  "Return the score of the entry under point, or the current entry.
+
+This function may be invoked in either the *elfeed-search* or
+*elfeed-entry* buffers.
 
 If called interactively, print a message."
 
   (interactive)
 
-  (let* ((entry (elfeed-search-selected t))
-         (score (elfeed-score-scoring-get-score-from-entry entry)))
-    (if (called-interactively-p 'any)
-        (message "%s has a score of %d." (elfeed-entry-title entry) score))
-    score))
+  (let ((entry (or (elfeed-search-selected t) elfeed-show-entry)))
+    (unless entry
+      (error "No entry found-- is this the search or entry buffer?"))
+    (let ((score (elfeed-score-scoring-get-score-from-entry entry)))
+      (if (called-interactively-p 'any)
+          (message "%s has a score of %d." (elfeed-entry-title entry) score))
+      score)))
 
 (defun elfeed-score-format-score (score)
   "Format SCORE for printing in `elfeed-search-mode'.
@@ -137,12 +149,20 @@ formatting.  This implementation is based on that of
 (defun elfeed-score-explain (&optional ignore-region)
   "Explain why some entries were scored the way they were.
 
-Explain the scores for all the selected entries, unless
-IGNORE-REGION is non-nil, in which case only the entry under
-point will be explained.  If the region is not active, only the
-entry under point will be explained."
+This function may be invoked in either the *elfeed-search* or
+*elfeed-entry* buffers.
+
+In th eformer case, explain the scores for all the selected entries,
+unless IGNORE-REGION is non-nil, in which case only the entry under
+point will be explained.  If the region is not active, only the entry
+under point will be explained.
+
+In the latter, explain the score of the entry currently being displayed."
   (interactive)
-  (let ((entries (elfeed-search-selected ignore-region)))
+  (let ((entries (or (elfeed-search-selected ignore-region)
+                     (list elfeed-show-entry))))
+    (unless entries
+      (error "No entries found-- is this the search or entry buffer?"))
     (with-help-window elfeed-score-scoring-explanation-buffer-name
       (with-current-buffer elfeed-score-scoring-explanation-buffer-name
         (dolist (entry entries)
@@ -161,15 +181,23 @@ entry under point will be explained."
 (defun elfeed-score-score (&optional ignore-region)
   "Score some entries.
 
-Score all selected entries, unless IGNORE-REGION is non-nil, in
-which case only the entry under point will be scored.  If the
-region is not active, only the entry under point will be scored."
+This function may be invoked in either the *elfeed-search* or
+*elfeed-entry* buffers.
+
+In the latter case, score all selected entries, unless IGNORE-REGION is
+non-nil, in which case only the entry under point will be scored.  If the
+region is not active, only the entry under point will be scored.
+
+In the former, score the current entry."
 
   (interactive "P")
 
   ;; Inhibit automatic flushing of rule stats to file...
-  (let ((entries (elfeed-search-selected ignore-region))
+  (let ((entries (or (elfeed-search-selected ignore-region)
+                     (list elfeed-show-entry)))
         (elfeed-score-rule-stats-dirty-threshold nil))
+    (unless entries
+      (error "No entries found-- is this the search or entry buffer?"))
     (dolist (entry entries)
       (elfeed-score-scoring-score-entry entry))
     (elfeed-search-update t))
